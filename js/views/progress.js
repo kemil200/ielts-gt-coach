@@ -113,7 +113,7 @@ export function settings(view) {
       <div class="btn-row"><button class="btn ghost" id="exp">${icon('download', 18)} Exporter</button><label class="btn ghost">${icon('upload', 18)} Importer<input type="file" accept="application/json" id="imp" hidden></label></div>
       <button class="btn danger block mt" id="reset">${icon('x', 18)} Tout effacer</button>
     </section>
-    <p class="center tiny muted anim">IELTS GT Coach · projet de Kemil SOWAH · contenus originaux d'entraînement, non affiliés à IELTS / British Council / IDP.</p>`;
+    <p class="center tiny muted anim">IELTS GT Coach · projet de Kemil SOWAH · contenus originaux d'entraînement, non affiliés à IELTS / British Council / IDP.<br>Prononciations : <a href="https://freedictionaryapi.com" target="_blank" rel="noopener">FreeDictionaryAPI.com</a> · Wiktionary (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>).</p>`;
   view.querySelector('#save').onclick = () => {
     update(st => Object.assign(st.profile, { name: view.querySelector('#name').value.trim(), target: +view.querySelector('#target').value, examDate: view.querySelector('#date').value, dailyMinutes: +view.querySelector('#mins').value }));
     toast('Enregistré', 'ok');
