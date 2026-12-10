@@ -143,7 +143,7 @@ export async function part1(view) {
       update(s => s.speaking.push({ id: uid(), part: 'p1', promptId: 'p1', date: today(), sec, self: { ...self }, band }));
       logMinutes(sec / 60); markPlan('practice-speaking'); toast('Séance enregistrée', 'ok'); location.hash = '#/speaking';
     };
-    if (window.gsap) window.gsap.from($$('.anim', view), { autoAlpha: 0, y: 14, stagger: 0.05, duration: 0.35 });
+    if (window.gsap) window.gsap.fromTo($$('.anim', view), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, stagger: 0.05, duration: 0.35 });
   };
   paint();
   return () => { rec && rec.kill(); t && t.stop(); tts.stopAll(); };
@@ -213,7 +213,7 @@ export async function part2(view, id) {
       update(s => s.speaking.push({ id: uid(), part: 'p2', promptId: c.id, date: today(), sec, talkSec, self: { ...self }, band }));
       logMinutes(sec / 60); markPlan('practice-speaking'); toast('Enregistré', 'ok'); location.hash = '#/speaking';
     };
-    if (window.gsap) window.gsap.from(after.children, { autoAlpha: 0, y: 16, stagger: 0.07, duration: 0.4, ease: 'power3.out' });
+    if (window.gsap) window.gsap.fromTo(after.children, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, stagger: 0.07, duration: 0.4, ease: 'power3.out' });
   };
 
   go.onclick = () => {

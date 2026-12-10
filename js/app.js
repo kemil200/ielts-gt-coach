@@ -32,6 +32,7 @@ const routes = [
   [/^\/vocab$/, vocab.render, 'vocab', 'Vocabulaire'],
   [/^\/vocab\/study$/, vocab.study, 'vocab', 'Révision', '#/vocab'],
   [/^\/vocab\/list$/, vocab.list, 'vocab', 'Tous les mots', '#/vocab'],
+  [/^\/vocab\/audio$/, vocab.audio, 'vocab', 'Mode audio', '#/vocab'],
   [/^\/grammar$/, grammar.list, 'practice', 'Grammaire', '#/practice'],
   [/^\/grammar\/([\w-]+)$/, grammar.point, 'practice', 'Grammaire', '#/grammar'],
   [/^\/progress$/, progress.render, 'progress', 'Progrès'],

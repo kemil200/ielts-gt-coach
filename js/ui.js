@@ -60,9 +60,9 @@ export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 export function animateIn(root) {
   if (!gsap || reducedMotion()) return;
   const tl = gsap.timeline({ defaults: { duration: 0.42, ease: 'power3.out' } });
-  tl.from(root, { autoAlpha: 0, y: 14, duration: 0.3 });
+  tl.fromTo(root, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.3, clearProps: 'transform' });
   const items = $$('.anim', root);
-  if (items.length) tl.from(items, { autoAlpha: 0, y: 18, scale: 0.98, stagger: 0.05, ease: 'back.out(1.3)' }, '<0.05');
+  if (items.length) tl.fromTo(items, { autoAlpha: 0, y: 18, scale: 0.98 }, { autoAlpha: 1, y: 0, scale: 1, stagger: 0.05, ease: 'back.out(1.3)', clearProps: 'transform' }, '<0.05');
 }
 
 export function animateOut(root) {
@@ -146,6 +146,7 @@ export const MODULES = {
   speaking: { label: 'Speaking', fr: 'Oral', icon: 'mic', color: 'var(--c-speak)' },
   overview: { label: 'Overview', fr: 'L\'examen', icon: 'target', color: 'var(--primary)' },
   grammar: { label: 'Grammar', fr: 'Grammaire', icon: 'grammar', color: 'var(--c-gram)' },
+  vocab: { label: 'Vocabulaire', fr: 'Vocabulaire', icon: 'cards', color: 'var(--c-gram)' },
   strategy: { label: 'Strategy', fr: 'Stratégie', icon: 'trophy', color: 'var(--accent)' }
 };
 

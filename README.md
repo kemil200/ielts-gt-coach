@@ -15,7 +15,7 @@ Projet de **Kemil SOWAH** ([@kemil200](https://github.com/kemil200)).
 | **Tests complets** | Listening 4 parties / 40 questions et Reading 3 sections / 60 min, avec conversion officielle approximative en band. |
 | **Writing** | Lettres (formelle, semi-formelle, informelle) et essais, chronométrés, avec compteur de mots, vérifications automatiques (registre, contractions, connecteurs, répétitions), modèle band 8-9, auto-évaluation sur les 4 critères et message prêt à coller dans Claude pour une correction détaillée. |
 | **Speaking** | Part 1 (questions lues à voix haute), cue cards Part 2 avec minute de préparation et 2 minutes enregistrées, Part 3, transcription automatique (Chrome/Edge), statistiques (mots/min, mots de remplissage), modèles band 8, prononciation pour francophones. |
-| **Vocabulaire** | ~300 mots B2–C1 par thème, avec cartes et répétition espacée (1, 3, 7, 16, 35 jours). |
+| **Vocabulaire** | ~300 mots B2–C1 par thème, avec cartes et répétition espacée (1, 3, 7, 16, 35 jours). Prononciation IPA britannique et américaine (FreeDictionaryAPI.com) et **mode audio** : dictée de mots pour travailler l'orthographe du Listening. |
 | **Grammaire** | Les erreurs typiques des francophones et les structures qui font monter la note de GRA. |
 | **Progrès** | Band estimé par épreuve et global, historique, carte d'activité, série de jours, carnet d'erreurs. |
 
@@ -62,5 +62,6 @@ Pour ajouter des exercices, il suffit d'éditer `js/data/*.js` en suivant `docs/
 
 - Animations : [GSAP](https://gsap.com) 3.13, sous la [licence standard gratuite de GreenSock](https://gsap.com/standard-license).
 - Skills Claude Code inclus dans `.claude/skills/` : [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT) et [gsap-skills](https://github.com/greensock/gsap-skills) (MIT).
+- Prononciations (IPA) : [FreeDictionaryAPI.com](https://freedictionaryapi.com), données du Wiktionary anglais sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). L'API ne fournit pas de fichiers audio : le son vient de la synthèse vocale de l'appareil. Limite : 1 000 requêtes par heure et par IP, d'où le cache local.
 - Polices : Plus Jakarta Sans et Source Serif 4 (Google Fonts, licence OFL).
 - Tous les textes, enregistrements et sujets d'entraînement sont originaux. IELTS est une marque du British Council, d'IDP et de Cambridge University Press & Assessment. Ce projet n'y est pas affilié. Les conversions en band sont des estimations.

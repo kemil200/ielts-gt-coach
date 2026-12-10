@@ -1,8 +1,8 @@
 // Offline-first service worker. Bump VERSION when files change.
-const VERSION = 'ieltsgt-v1';
+const VERSION = 'ieltsgt-v2';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/ui.js', './js/store.js', './js/scoring.js', './js/srs.js', './js/tts.js', './js/data.js',
+  './js/app.js', './js/ui.js', './js/store.js', './js/scoring.js', './js/srs.js', './js/tts.js', './js/data.js', './js/dict.js',
   './js/vendor/gsap.min.js',
   './js/views/home.js', './js/views/learn.js', './js/views/practice.js', './js/views/test.js', './js/views/writing.js',
   './js/views/speaking.js', './js/views/vocab.js', './js/views/grammar.js', './js/views/progress.js',
@@ -16,7 +16,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'ieltsgt-dict' && k !== 'ieltsgt-fonts').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
@@ -26,9 +26,17 @@ self.addEventListener('fetch', e => {
 
   // Google Fonts: cache at runtime so the app keeps its typography offline
   if (url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com') {
-    e.respondWith(caches.open(VERSION + '-fonts').then(async c => {
+    e.respondWith(caches.open('ieltsgt-fonts').then(async c => {
       const hit = await c.match(req); if (hit) return hit;
       try { const res = await fetch(req); if (res.ok || res.type === 'opaque') c.put(req, res.clone()); return res; } catch { return hit || Response.error(); }
+    }));
+    return;
+  }
+  // Dictionary API: cache-first (shared limit of 1,000 requests/hour per IP)
+  if (url.host === 'freedictionaryapi.com') {
+    e.respondWith(caches.open('ieltsgt-dict').then(async c => {
+      const hit = await c.match(req); if (hit) return hit;
+      try { const res = await fetch(req); if (res.ok || res.status === 404) c.put(req, res.clone()); return res; } catch { return Response.error(); }
     }));
     return;
   }

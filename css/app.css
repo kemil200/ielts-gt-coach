@@ -306,6 +306,13 @@ textarea.essay { min-height: 46vh; font-family: var(--serif); font-size: 1.05rem
 .grade-row .btn { flex-direction: column; gap: 0; min-height: 56px; font-size: .9rem; }
 .grade-row .btn small { font-weight: 600; opacity: .8; font-size: .72rem; }
 
+/* Pronunciation (IPA) */
+.pron { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.pron-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); cursor: pointer; text-align: left; font-size: .95rem; color: var(--fg); }
+.pron-btn strong { font-size: .75rem; padding: 2px 6px; border-radius: 6px; background: var(--muted); }
+.pron-btn span { font-family: 'Segoe UI', 'Noto Sans', 'Lucida Sans Unicode', sans-serif; }
+.pron-btn:active { transform: scale(.98); }
+
 /* Speaking */
 .cue { border-left: 5px solid var(--c-speak); }
 .big-timer { font-size: 3.2rem; font-weight: 850; font-variant-numeric: tabular-nums; text-align: center; letter-spacing: -.02em; }
