@@ -358,3 +358,10 @@ details.acc > div { padding: 0 16px 16px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Installed app (js/pwa.js adds .pwa): frozen like a native app */
+html.pwa { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html.pwa, html.pwa body { overscroll-behavior: none; }
+html.pwa button, html.pwa a, html.pwa [role="button"], html.pwa .mcq-opt { touch-action: manipulation; }
+/* iOS zooms into any field under 16px: keep every field at 16px or more */
+html.pwa input, html.pwa select, html.pwa textarea { font-size: max(16px, 1em); }

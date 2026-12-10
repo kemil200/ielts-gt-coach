@@ -1,8 +1,8 @@
 // Offline-first service worker. Bump VERSION when files change.
-const VERSION = 'ieltsgt-v5';
+const VERSION = 'ieltsgt-v6';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/ui.js', './js/store.js', './js/scoring.js', './js/srs.js', './js/tts.js', './js/data.js', './js/dict.js', './js/asr.js', './js/cloud.js', './js/config.js', './js/piper.js', './js/piper-worker.js', './js/views/voices.js',
+  './js/app.js', './js/ui.js', './js/store.js', './js/scoring.js', './js/srs.js', './js/tts.js', './js/data.js', './js/dict.js', './js/asr.js', './js/cloud.js', './js/config.js', './js/piper.js', './js/pwa.js', './js/piper-worker.js', './js/views/voices.js',
   './js/vendor/gsap.min.js',
   './js/views/home.js', './js/views/learn.js', './js/views/practice.js', './js/views/test.js', './js/views/writing.js',
   './js/views/speaking.js', './js/views/vocab.js', './js/views/grammar.js', './js/views/progress.js',

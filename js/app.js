@@ -2,6 +2,7 @@ import { $, $$, icon, animateIn, animateOut, esc, setTitle } from './ui.js';
 import { get, streak, subscribe } from './store.js';
 import { stopAll } from './tts.js';
 import * as cloud from './cloud.js';
+import { initPwaMode } from './pwa.js';
 
 import * as home from './views/home.js';
 import * as learn from './views/learn.js';
@@ -113,6 +114,7 @@ async function navigate() {
 }
 
 function boot() {
+  initPwaMode();
   cloud.init();
   const saved = localStorage.getItem('ieltsgt.theme');
   if (saved) document.documentElement.dataset.theme = saved;
