@@ -4,6 +4,7 @@ import { criteriaBand } from '../scoring.js';
 import * as data from '../data.js';
 import * as tts from '../tts.js';
 import * as asr from '../asr.js';
+import * as cloud from '../cloud.js';
 
 const CRIT = [
   ['FC', 'Fluency & Coherence', { 5: 'Pauses fréquentes, répétitions, réponses courtes.', 6: 'Parle longuement mais perd parfois le fil ; connecteurs répétitifs.', 7: 'Parle longuement sans effort visible ; quelques hésitations liées à la langue.', 8: 'Fluide, hésitations surtout liées aux idées, développement cohérent.', 9: 'Parfaitement fluide et naturel.' }],
@@ -167,7 +168,7 @@ export async function part2(view, id) {
   const c = (sp.part2 || []).find(x => x.id === id);
   if (!c) { view.innerHTML = '<div class="empty">Cue card introuvable.</div>'; return; }
   const started = Date.now();
-  let rec = null, t = null, blobUrl = null, transcript = '', talkSec = 0;
+  let rec = null, t = null, blobUrl = null, blob = null, transcript = '', talkSec = 0;
 
   view.innerHTML = `
     <section class="card cue anim">
@@ -201,12 +202,20 @@ export async function part2(view, id) {
 
   const endTalk = async () => {
     talkSec = t ? 120 - t.left : 0; t && t.stop();
-    if (rec) { const blob = await rec.stop(); transcript = rec.transcript || transcript; if (blob) blobUrl = URL.createObjectURL(blob); rec = null; }
+    if (rec) { blob = await rec.stop(); transcript = rec.transcript || transcript; if (blob) blobUrl = URL.createObjectURL(blob); rec = null; }
     const st = speechStats(transcript, talkSec);
-    stage.innerHTML = `<h2>Ta prise</h2>${blobUrl ? `<audio controls src="${blobUrl}" style="width:100%"></audio>` : ''}
+    stage.innerHTML = `<h2>Ta prise</h2>${blobUrl ? `<audio controls src="${blobUrl}" style="width:100%"></audio>
+      <button class="btn ghost sm mt" id="to-cloud">${icon('upload', 16)} ${cloud.enabled() ? 'Sauver dans le cloud' : 'Sauver dans le cloud (active la synchro dans les réglages)'}</button>` : ''}
       <div class="grid4 mt"><div class="kpi"><strong>${fmtTime(talkSec)}</strong><span>durée</span></div><div class="kpi"><strong>${st.words || '–'}</strong><span>mots</span></div><div class="kpi"><strong>${st.wpm || '–'}</strong><span>mots/min</span></div><div class="kpi"><strong>${transcript ? st.fillers : '–'}</strong><span>remplissage</span></div></div>
       <p class="muted small mt mb0">${talkSec < 90 ? 'Moins de 1 min 30 : développe davantage chaque point (exemple, détail, sentiment).' : 'Bonne durée. Vérifie maintenant la variété du vocabulaire et des temps.'} ${transcript ? '' : '(Pas de transcription : active la reconnaissance hors ligne dans les réglages.)'}</p>
       ${transcript ? `<details class="acc mt" style="text-align:left"><summary>Transcription</summary><div class="small">${esc(transcript)}</div></details>` : ''}`;
+    const up = stage.querySelector('#to-cloud');
+    if (up) up.onclick = async () => {
+      if (!cloud.enabled()) { location.hash = '#/settings'; return; }
+      up.disabled = true; up.textContent = 'Envoi…';
+      try { await cloud.uploadRecording(blob, { label: `Part 2 · ${c.title || c.topic || c.id}`, duration: talkSec, transcript }); up.textContent = 'Sauvée dans le cloud ✓'; toast('Prise sauvée dans le cloud', 'ok'); }
+      catch (e) { up.disabled = false; up.textContent = 'Réessayer l\'envoi'; toast(e.message, 'bad'); }
+    };
     const after = view.querySelector('#after');
     after.innerHTML = `
       ${c.followUp?.length ? `<section class="card"><h3>Questions de suivi (Part 2)</h3><ul>${c.followUp.map(q => `<li>${esc(q)}</li>`).join('')}</ul></section>` : ''}

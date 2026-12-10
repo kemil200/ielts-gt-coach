@@ -1,6 +1,7 @@
 import { $, $$, icon, animateIn, animateOut, esc, setTitle } from './ui.js';
 import { get, streak, subscribe } from './store.js';
 import { stopAll } from './tts.js';
+import * as cloud from './cloud.js';
 
 import * as home from './views/home.js';
 import * as learn from './views/learn.js';
@@ -11,6 +12,7 @@ import * as speaking from './views/speaking.js';
 import * as vocab from './views/vocab.js';
 import * as grammar from './views/grammar.js';
 import * as progress from './views/progress.js';
+import * as voices from './views/voices.js';
 
 // route pattern -> [render(view, params) => cleanup?, tab, title, back]
 const routes = [
@@ -37,7 +39,8 @@ const routes = [
   [/^\/grammar\/([\w-]+)$/, grammar.point, 'practice', 'Grammaire', '#/grammar'],
   [/^\/progress$/, progress.render, 'progress', 'Progrès'],
   [/^\/errors$/, progress.errors, 'progress', 'Carnet d\'erreurs', '#/progress'],
-  [/^\/settings$/, progress.settings, 'progress', 'Réglages', '#/progress']
+  [/^\/settings$/, progress.settings, 'progress', 'Réglages', '#/progress'],
+  [/^\/voices$/, voices.render, 'progress', 'Voix Piper', '#/settings']
 ];
 
 const TABS = [
@@ -110,6 +113,7 @@ async function navigate() {
 }
 
 function boot() {
+  cloud.init();
   const saved = localStorage.getItem('ieltsgt.theme');
   if (saved) document.documentElement.dataset.theme = saved;
   shell();

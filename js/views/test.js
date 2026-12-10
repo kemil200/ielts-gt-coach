@@ -234,7 +234,7 @@ async function renderTest(view, kind, items, { minutes, mock = false }) {
     // click a transcript line to hear it again
     $$('[data-transcript] p', view).forEach(p => p.addEventListener('click', () => {
       const ii = +p.closest('[data-transcript]').dataset.transcript; const it = items[ii]; const line = it.script[+p.dataset.line];
-      const sp = it.speakers.find(s => s.id === line.s) || {}; tts.speak(line.text, sp.accent || 'en-GB');
+      const sp = it.speakers.find(s => s.id === line.s) || {}; tts.speak(line.text, sp.accent || 'en-GB', 0.95, sp.voice || 'female');
     }));
     ['#submit', '#submit2'].forEach(s => { const b = view.querySelector(s); if (b) b.disabled = true; });
     res.scrollIntoView({ behavior: 'smooth', block: 'start' });

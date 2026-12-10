@@ -87,7 +87,10 @@ export function exportJSON() {
 export async function importJSON(file) {
   const data = JSON.parse(await file.text());
   if (!data || typeof data !== 'object' || !data.profile) throw new Error('Fichier invalide');
-  state = deepMerge(DEFAULT(), data); save();
+  replace(data);
 }
+
+// Replace the whole local state (used by import and by the cloud pull).
+export function replace(data) { state = deepMerge(DEFAULT(), data); save(); }
 
 export function reset() { state = DEFAULT(); save(); }

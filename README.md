@@ -60,9 +60,39 @@ models/                                   modèle Vosk anglais (40 Mo)
 
 Pour ajouter des exercices, il suffit d'éditer `js/data/*.js` en suivant `docs/CONTENT_SCHEMA.md`. Pense à changer `VERSION` dans `sw.js` à chaque mise en ligne.
 
+## Voix Piper (lecture neuronale hors ligne)
+
+**Réglages → Gérer les voix Piper** affiche tout le catalogue officiel [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) : 191 voix, 64 langues, dont 40 anglaises (britanniques et américaines, certaines à 4, 12, 18, 24, 109 ou 904 locuteurs).
+
+- **Téléchargement à la demande** : une voix, le pack conseillé (6 voix, 379 Mo), toutes les voix anglaises (2,9 Go) ou tout le catalogue (12,6 Go). Les voix restent dans le navigateur (Cache Storage) et marchent hors ligne. Elles ne sont pas dans le dépôt : 12,6 Go dépasse largement la limite de GitHub Pages.
+- **Moteur** : ONNX Runtime Web et le phonémiseur espeak-ng de Piper en WebAssembly (`js/vendor/piper/`, 33 Mo, chargés seulement si Piper sert), dans un worker (`js/piper-worker.js`) pour garder l'interface fluide.
+- **Qui lit quoi** : chaque type de locuteur (britannique ou américain, femme ou homme) reçoit une voix, automatiquement ou au choix, y compris un locuteur précis d'une voix multi-locuteurs. Les accents australien et irlandais des scripts utilisent les voix britanniques : Piper n'en a pas.
+- Si aucune voix n'est installée, ou en choisissant « Navigateur », l'app reprend les voix de l'appareil.
+
+## Backend Neon (synchro cloud, optionnelle)
+
+L'app reste hors ligne d'abord : la progression vit sur l'appareil. Dans **Réglages → Synchronisation cloud**, on peut en garder une copie en ligne et sauver ses prises Speaking.
+
+- **Neon Function `api`** (`api/index.ts`, Hono) : la seule porte d'entrée, appelée par la PWA.
+- **Lakebase Postgres** : table `sync_users` (progression en `jsonb`, numéro de version contre les écrasements) et table `recordings` (métadonnées des prises). Schéma : `api/schema.sql`.
+- **Object Storage** : bucket privé `uploads`, fichiers audio servis par URL signée valable 1 h.
+- **Pas de compte** : chaque appareil génère une clé secrète de 256 bits envoyée en `Authorization: Bearer`. Le serveur n'en garde que le SHA-256. La même clé, collée sur un autre appareil, récupère la progression.
+- CORS limité à `kemil200.github.io` et au serveur local.
+
+```bash
+npm install
+neon deploy --env .env.local   # crée bucket + fonction, écrit les variables dans .env.local (ignoré par git)
+npm run db:migrate             # applique api/schema.sql
+npm run build                  # typecheck de la fonction + vérification des modules et du cache hors ligne
+npm run test:api               # test de bout en bout contre la fonction déployée
+```
+
+L'URL de la fonction est dans `js/config.js` (publique : chaque requête est autorisée par la clé de l'utilisateur).
+
 ## Crédits et licences
 
 - Reconnaissance vocale hors ligne : [vosk-browser](https://github.com/ccoreilly/vosk-browser) 0.0.8 (Apache-2.0) et le modèle [vosk-model-small-en-us-0.15](https://alphacephei.com/vosk/models) d'Alpha Cephei (Apache-2.0), reconditionné en `.tar.gz`. Vosk s'appuie sur Kaldi et [OpenFST](https://www.openfst.org).
+- Voix neuronales : [Piper](https://github.com/rhasspy/piper) (MIT) et ses [voix](https://huggingface.co/rhasspy/piper-voices), chacune sous sa propre licence (voir la fiche MODEL_CARD de chaque voix ; certaines sont réservées à un usage non commercial). Moteur : [ONNX Runtime Web](https://onnxruntime.ai) 1.31.1 (MIT) et [piper-wasm](https://www.npmjs.com/package/@diffusionstudio/piper-wasm) 1.0.0 (MIT), qui embarque [espeak-ng](https://github.com/espeak-ng/espeak-ng) (GPL-3.0).
 - Animations : [GSAP](https://gsap.com) 3.13, sous la [licence standard gratuite de GreenSock](https://gsap.com/standard-license).
 - Skills Claude Code inclus dans `.claude/skills/` : [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT) et [gsap-skills](https://github.com/greensock/gsap-skills) (MIT).
 - Prononciations (IPA) : [FreeDictionaryAPI.com](https://freedictionaryapi.com), données du Wiktionary anglais sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). L'API ne fournit pas de fichiers audio : le son vient de la synthèse vocale de l'appareil. Limite : 1 000 requêtes par heure et par IP, d'où le cache local.

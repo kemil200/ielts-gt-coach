@@ -1,8 +1,8 @@
 // Offline-first service worker. Bump VERSION when files change.
-const VERSION = 'ieltsgt-v3';
+const VERSION = 'ieltsgt-v5';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/ui.js', './js/store.js', './js/scoring.js', './js/srs.js', './js/tts.js', './js/data.js', './js/dict.js', './js/asr.js',
+  './js/app.js', './js/ui.js', './js/store.js', './js/scoring.js', './js/srs.js', './js/tts.js', './js/data.js', './js/dict.js', './js/asr.js', './js/cloud.js', './js/config.js', './js/piper.js', './js/piper-worker.js', './js/views/voices.js',
   './js/vendor/gsap.min.js',
   './js/views/home.js', './js/views/learn.js', './js/views/practice.js', './js/views/test.js', './js/views/writing.js',
   './js/views/speaking.js', './js/views/vocab.js', './js/views/grammar.js', './js/views/progress.js',
@@ -16,7 +16,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'ieltsgt-dict' && k !== 'ieltsgt-fonts' && k !== 'ieltsgt-asr').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'ieltsgt-dict' && k !== 'ieltsgt-fonts' && k !== 'ieltsgt-asr' && k !== 'ieltsgt-piper' && k !== 'ieltsgt-piper-rt').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
@@ -41,6 +41,16 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;
+
+  // Piper engine (ONNX Runtime + espeak-ng phonemizer, ~33 MB): cache-first, kept across versions.
+  // Voice models themselves are stored by js/piper.js in the 'ieltsgt-piper' cache.
+  if (url.pathname.includes('/js/vendor/piper/')) {
+    e.respondWith(caches.open('ieltsgt-piper-rt').then(async c => {
+      const hit = await c.match(req, { ignoreSearch: true }); if (hit) return hit;
+      const res = await fetch(req); if (res.ok) c.put(req, res.clone()); return res;
+    }));
+    return;
+  }
 
   // Heavy speech-recognition assets (5.8 MB engine + 40 MB model): cache-first, kept across versions
   if (url.pathname.endsWith('/js/vendor/vosk.js') || url.pathname.includes('/models/')) {
