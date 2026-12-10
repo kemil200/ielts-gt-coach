@@ -3,6 +3,7 @@ import { get, update, uid, today, logMinutes, markPlan } from '../store.js';
 import { criteriaBand } from '../scoring.js';
 import * as data from '../data.js';
 import * as tts from '../tts.js';
+import * as asr from '../asr.js';
 
 const CRIT = [
   ['FC', 'Fluency & Coherence', { 5: 'Pauses fréquentes, répétitions, réponses courtes.', 6: 'Parle longuement mais perd parfois le fil ; connecteurs répétitifs.', 7: 'Parle longuement sans effort visible ; quelques hésitations liées à la langue.', 8: 'Fluide, hésitations surtout liées aux idées, développement cohérent.', 9: 'Parfaitement fluide et naturel.' }],
@@ -11,21 +12,27 @@ const CRIT = [
   ['P', 'Pronunciation', { 5: 'Souvent difficile à comprendre.', 6: 'Compréhensible, accent présent, intonation limitée.', 7: 'Facile à comprendre, bon contrôle de l\'intonation et de l\'accentuation.', 8: 'Très clair, rares écarts, rythme naturel.', 9: 'Effortless, prononciation au service du sens.' }]
 ];
 
-// ---------- recorder + live transcript ----------
+// ---------- recorder + live transcript (Vosk offline, or the browser's Web Speech API) ----------
 function recorder() {
-  let mr = null, chunks = [], stream = null, rec = null, transcript = '';
+  let mr = null, chunks = [], stream = null, rec = null, vosk = null, transcript = '';
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mode = asr.engine();
   return {
     get transcript() { return transcript; },
-    async start(onText) {
+    get engine() { return mode; },
+    async start(onText, onStatus = () => {}) {
       transcript = '';
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
         mr = new MediaRecorder(stream); chunks = [];
         mr.ondataavailable = e => e.data.size && chunks.push(e.data);
         mr.start();
       } catch (e) { toast('Micro indisponible : autorise l\'accès au micro.', 'bad'); throw e; }
-      if (SR) {
+      if (mode === 'vosk') {
+        // recording starts immediately; transcription joins as soon as the model is loaded
+        vosk = asr.transcribe(stream, t => { transcript = t; onText && onText(t); }, onStatus)
+          .catch(err => { console.warn(err); onStatus('Reconnaissance hors ligne indisponible'); return null; });
+      } else if (mode === 'web' && SR) {
         try {
           rec = new SR(); rec.lang = 'en-GB'; rec.continuous = true; rec.interimResults = true;
           rec.onresult = ev => {
@@ -38,15 +45,21 @@ function recorder() {
         } catch { rec = null; }
       }
     },
-    stop() {
+    async stop() {
+      if (rec) { try { rec.onend = null; rec.stop(); } catch {} }
+      if (vosk) { const ctl = await vosk; if (ctl) { const t = await ctl.stop(); if (t) transcript = t; } vosk = null; }
       return new Promise(res => {
-        if (rec) { try { rec.onend = null; rec.stop(); } catch {} }
         if (!mr || mr.state === 'inactive') { stream && stream.getTracks().forEach(t => t.stop()); return res(null); }
         mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); res(new Blob(chunks, { type: mr.mimeType || 'audio/webm' })); };
         mr.stop();
       });
     },
-    kill() { try { rec && rec.stop(); } catch {} try { mr && mr.state !== 'inactive' && mr.stop(); } catch {} stream && stream.getTracks().forEach(t => t.stop()); }
+    kill() {
+      try { rec && rec.stop(); } catch {}
+      if (vosk) vosk.then(c => c && c.stop()).catch(() => {});
+      try { mr && mr.state !== 'inactive' && mr.stop(); } catch {}
+      stream && stream.getTracks().forEach(t => t.stop());
+    }
   };
 }
 
@@ -120,7 +133,7 @@ export async function part1(view) {
       if (!rec) {
         if (!micSupported()) { toast('Micro indisponible'); return; }
         rec = recorder(); tts.stopAll();
-        try { await rec.start(txt => (view.querySelector('#live').textContent = txt)); } catch { rec = null; return; }
+        try { await rec.start(txt => (view.querySelector('#live').textContent = txt), st => { const l = view.querySelector('#live'); if (l && !rec?.transcript) l.textContent = st; }); } catch { rec = null; return; }
         t = timer(view.querySelector('#t'), 0, { countUp: true }).start();
         btn.innerHTML = `<span class="rec-dot"></span> Terminer`; btn.classList.add('danger');
       } else {
@@ -180,7 +193,7 @@ export async function part2(view, id) {
     t && t.stop();
     view.querySelector('#phase').textContent = 'Étape 2 · Parle pendant 2 minutes (l\'examinateur t\'arrêtera)';
     if (!micSupported()) { toast('Micro indisponible : parle à voix haute quand même.'); }
-    else { rec = recorder(); try { await rec.start(txt => { transcript = txt; view.querySelector('#live').textContent = txt; }); } catch { rec = null; } }
+    else { rec = recorder(); try { await rec.start(txt => { transcript = txt; view.querySelector('#live').textContent = txt; }, st => { const l = view.querySelector('#live'); if (l && !transcript) l.textContent = st; }); } catch { rec = null; } }
     go.innerHTML = `<span class="rec-dot"></span> Terminer`; go.classList.add('danger');
     go.onclick = () => endTalk();
     t = timer(timeEl, 120, { onEnd: () => { toast('2 minutes : l\'examinateur t\'interrompt ici.'); endTalk(); } }).start();
@@ -192,7 +205,7 @@ export async function part2(view, id) {
     const st = speechStats(transcript, talkSec);
     stage.innerHTML = `<h2>Ta prise</h2>${blobUrl ? `<audio controls src="${blobUrl}" style="width:100%"></audio>` : ''}
       <div class="grid4 mt"><div class="kpi"><strong>${fmtTime(talkSec)}</strong><span>durée</span></div><div class="kpi"><strong>${st.words || '–'}</strong><span>mots</span></div><div class="kpi"><strong>${st.wpm || '–'}</strong><span>mots/min</span></div><div class="kpi"><strong>${transcript ? st.fillers : '–'}</strong><span>remplissage</span></div></div>
-      <p class="muted small mt mb0">${talkSec < 90 ? 'Moins de 1 min 30 : développe davantage chaque point (exemple, détail, sentiment).' : 'Bonne durée. Vérifie maintenant la variété du vocabulaire et des temps.'} ${transcript ? '' : '(Transcription automatique disponible sur Chrome/Edge.)'}</p>
+      <p class="muted small mt mb0">${talkSec < 90 ? 'Moins de 1 min 30 : développe davantage chaque point (exemple, détail, sentiment).' : 'Bonne durée. Vérifie maintenant la variété du vocabulaire et des temps.'} ${transcript ? '' : '(Pas de transcription : active la reconnaissance hors ligne dans les réglages.)'}</p>
       ${transcript ? `<details class="acc mt" style="text-align:left"><summary>Transcription</summary><div class="small">${esc(transcript)}</div></details>` : ''}`;
     const after = view.querySelector('#after');
     after.innerHTML = `

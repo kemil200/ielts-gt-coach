@@ -1,6 +1,7 @@
 import { icon, esc, MODULES, toast, ring, rings, bars, $$, countUp, fmtTime } from '../ui.js';
 import { get, update, today, exportJSON, importJSON, reset, streak } from '../store.js';
 import { skillBands } from '../scoring.js';
+import * as asr from '../asr.js';
 
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
@@ -104,6 +105,12 @@ export function settings(view) {
     <section class="card anim"><h2>Apparence</h2>
       <div class="seg" role="group">${[['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, l]) => `<button data-theme="${k}" aria-pressed="${theme === k}">${l}</button>`).join('')}</div>
     </section>
+    <section class="card anim"><h2>Reconnaissance vocale (Speaking)</h2>
+      <p class="muted small">Transcrit ton oral pour compter les mots, le débit et les mots de remplissage. <strong>Hors ligne</strong> : moteur Vosk (Kaldi + OpenFST) qui tourne dans le téléphone, modèle anglais de 40 Mo téléchargé une fois. <strong>Navigateur</strong> : service de Chrome/Edge, en ligne.</p>
+      <div class="seg" role="group" aria-label="Moteur">${[['auto', 'Auto'], ['vosk', 'Hors ligne'], ['web', 'Navigateur']].map(([k, l]) => `<button data-asr="${k}" aria-pressed="${asr.preference() === k}">${l}</button>`).join('')}</div>
+      <p class="small mt mb0" id="asr-status">${asr.isReady() ? 'Modèle hors ligne installé.' : asr.voskSupported() ? 'Modèle hors ligne pas encore téléchargé.' : 'Hors ligne non pris en charge sur ce navigateur.'} Moteur utilisé : <strong>${{ vosk: 'Vosk hors ligne', web: 'navigateur', none: 'aucun' }[asr.engine()]}</strong>.</p>
+      ${asr.voskSupported() ? `<button class="btn ghost block mt" id="asr-dl">${icon('download', 18)} ${asr.isReady() ? 'Vérifier le modèle hors ligne' : 'Télécharger le modèle hors ligne (40 Mo)'}</button>` : ''}
+    </section>
     <section class="card anim"><h2>Installer l'application</h2>
       <p class="muted small">Sur Android/Chrome : bouton ci-dessous ou menu ⋮ → « Installer l'application ». Sur iPhone (Safari) : bouton Partager → « Sur l'écran d'accueil ». Tout fonctionne ensuite hors ligne.</p>
       <button class="btn ghost block" id="install">${icon('download', 18)} Installer</button>
@@ -113,7 +120,7 @@ export function settings(view) {
       <div class="btn-row"><button class="btn ghost" id="exp">${icon('download', 18)} Exporter</button><label class="btn ghost">${icon('upload', 18)} Importer<input type="file" accept="application/json" id="imp" hidden></label></div>
       <button class="btn danger block mt" id="reset">${icon('x', 18)} Tout effacer</button>
     </section>
-    <p class="center tiny muted anim">IELTS GT Coach · projet de Kemil SOWAH · contenus originaux d'entraînement, non affiliés à IELTS / British Council / IDP.<br>Prononciations : <a href="https://freedictionaryapi.com" target="_blank" rel="noopener">FreeDictionaryAPI.com</a> · Wiktionary (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>).</p>`;
+    <p class="center tiny muted anim">IELTS GT Coach · projet de Kemil SOWAH · contenus originaux d'entraînement, non affiliés à IELTS / British Council / IDP.<br>Reconnaissance vocale : <a href="https://alphacephei.com/vosk/" target="_blank" rel="noopener">Vosk</a> (Apache-2.0). Prononciations : <a href="https://freedictionaryapi.com" target="_blank" rel="noopener">FreeDictionaryAPI.com</a> · Wiktionary (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>).</p>`;
   view.querySelector('#save').onclick = () => {
     update(st => Object.assign(st.profile, { name: view.querySelector('#name').value.trim(), target: +view.querySelector('#target').value, examDate: view.querySelector('#date').value, dailyMinutes: +view.querySelector('#mins').value }));
     toast('Enregistré', 'ok');
@@ -127,6 +134,17 @@ export function settings(view) {
   view.querySelector('#install').onclick = async () => {
     if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; }
     else toast(window.matchMedia('(display-mode: standalone)').matches ? 'Déjà installée' : 'Utilise le menu du navigateur pour installer');
+  };
+  $$('[data-asr]', view).forEach(b => b.addEventListener('click', () => {
+    asr.setEngine(b.dataset.asr); $$('[data-asr]', view).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    toast(`Moteur : ${{ vosk: 'Vosk hors ligne', web: 'navigateur', none: 'aucun' }[asr.engine()]}`);
+  }));
+  const dl = view.querySelector('#asr-dl');
+  if (dl) dl.onclick = async () => {
+    const st = view.querySelector('#asr-status'); dl.disabled = true;
+    try { await asr.loadModel(m => (st.textContent = m)); st.textContent = 'Modèle hors ligne installé et prêt.'; toast('Reconnaissance hors ligne prête', 'ok'); }
+    catch (e) { st.textContent = 'Échec du chargement : ' + e.message; toast('Échec du téléchargement', 'bad'); }
+    dl.disabled = false;
   };
   view.querySelector('#exp').onclick = exportJSON;
   view.querySelector('#imp').onchange = async e => { try { await importJSON(e.target.files[0]); toast('Données importées', 'ok'); location.hash = '#/'; } catch (err) { toast(err.message, 'bad'); } };

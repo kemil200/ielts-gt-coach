@@ -1,8 +1,8 @@
 // Offline-first service worker. Bump VERSION when files change.
-const VERSION = 'ieltsgt-v2';
+const VERSION = 'ieltsgt-v3';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/ui.js', './js/store.js', './js/scoring.js', './js/srs.js', './js/tts.js', './js/data.js', './js/dict.js',
+  './js/app.js', './js/ui.js', './js/store.js', './js/scoring.js', './js/srs.js', './js/tts.js', './js/data.js', './js/dict.js', './js/asr.js',
   './js/vendor/gsap.min.js',
   './js/views/home.js', './js/views/learn.js', './js/views/practice.js', './js/views/test.js', './js/views/writing.js',
   './js/views/speaking.js', './js/views/vocab.js', './js/views/grammar.js', './js/views/progress.js',
@@ -16,7 +16,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'ieltsgt-dict' && k !== 'ieltsgt-fonts').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'ieltsgt-dict' && k !== 'ieltsgt-fonts' && k !== 'ieltsgt-asr').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
@@ -41,6 +41,15 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;
+
+  // Heavy speech-recognition assets (5.8 MB engine + 40 MB model): cache-first, kept across versions
+  if (url.pathname.endsWith('/js/vendor/vosk.js') || url.pathname.includes('/models/')) {
+    e.respondWith(caches.open('ieltsgt-asr').then(async c => {
+      const hit = await c.match(req, { ignoreSearch: true }); if (hit) return hit;
+      const res = await fetch(req); if (res.ok) c.put(req, res.clone()); return res;
+    }));
+    return;
+  }
 
   // Network-first (always fresh when online, 3 s timeout), cache fallback offline
   e.respondWith(caches.open(VERSION).then(async c => {
