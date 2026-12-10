@@ -1,0 +1,49 @@
+// Offline-first service worker. Bump VERSION when files change.
+const VERSION = 'ieltsgt-v1';
+const CORE = [
+  './', './index.html', './manifest.webmanifest', './css/app.css',
+  './js/app.js', './js/ui.js', './js/store.js', './js/scoring.js', './js/srs.js', './js/tts.js', './js/data.js',
+  './js/vendor/gsap.min.js',
+  './js/views/home.js', './js/views/learn.js', './js/views/practice.js', './js/views/test.js', './js/views/writing.js',
+  './js/views/speaking.js', './js/views/vocab.js', './js/views/grammar.js', './js/views/progress.js',
+  './js/data/lessons.js', './js/data/reading.js', './js/data/listening.js', './js/data/writing.js',
+  './js/data/speaking.js', './js/data/vocab.js', './js/data/grammar.js',
+  './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Google Fonts: cache at runtime so the app keeps its typography offline
+  if (url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com') {
+    e.respondWith(caches.open(VERSION + '-fonts').then(async c => {
+      const hit = await c.match(req); if (hit) return hit;
+      try { const res = await fetch(req); if (res.ok || res.type === 'opaque') c.put(req, res.clone()); return res; } catch { return hit || Response.error(); }
+    }));
+    return;
+  }
+  if (url.origin !== location.origin) return;
+
+  // Network-first (always fresh when online, 3 s timeout), cache fallback offline
+  e.respondWith(caches.open(VERSION).then(async c => {
+    const net = fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; });
+    const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000));
+    try { return await Promise.race([net, timeout]); }
+    catch {
+      const hit = await c.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      if (req.mode === 'navigate') { const shell = await c.match('./index.html'); if (shell) return shell; }
+      try { return await net; } catch { return Response.error(); }
+    }
+  }));
+});
