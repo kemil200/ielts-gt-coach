@@ -12,7 +12,8 @@ const DEFAULT = () => ({
   errors: [],             // { id, kind, itemId, n, q, your, correct, explain, date, unsure, reviewed }
   grammarDone: {},        // id -> { date, score }
   activity: {},           // 'YYYY-MM-DD' -> minutes
-  notes: {}
+  notes: {},
+  drills: {}              // para|repair|upgrade -> itemId -> { seen, ok, last, lastOk }
 });
 
 let state = load();

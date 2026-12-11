@@ -74,7 +74,7 @@ export async function render(view) {
         <div class="grow">
           <div class="muted small">${hello}${name ? ', ' + name : ''}</div>
           <h1 style="margin:.2em 0 .35em">Objectif band ${s.profile.target}</h1>
-          <div class="muted small">${left != null ? (left > 0 ? `${left} jours avant l'examen` : left === 0 ? 'C\'est aujourd\'hui. Respire.' : 'Date d\'examen passée — mets-la à jour') : 'Ajoute ta date d\'examen dans les réglages'}</div>
+          <div class="muted small">${left != null ? (left > 0 ? `<a href="#/plan" style="color:inherit;text-decoration:underline">${left} jours avant l'examen · voir le plan</a>` : left === 0 ? 'C\'est aujourd\'hui. Respire.' : 'Date d\'examen passée — mets-la à jour') : '<a href="#/plan" style="color:inherit;text-decoration:underline">Voir le plan d\'examen</a>'}</div>
         </div>
         ${ring(Math.min(1, mins / goal), { size: 84, stroke: 9, label: `${Math.round(mins)}`, sub: `/ ${goal} min`, color: '#fff' })}
       </div>

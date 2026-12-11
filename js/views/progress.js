@@ -75,7 +75,7 @@ export function errors(view) {
       ${list.length ? list.map(e => `
         <div class="card tight anim" data-id="${e.id}">
           <div class="row between"><span class="chip" style="background:${MODULES[e.kind]?.color};color:#fff">${MODULES[e.kind]?.label || e.kind}</span><span class="chip ${e.unsure ? 'warn' : 'bad'}">${e.unsure ? 'juste mais pas sûr' : 'erreur'}</span></div>
-          <p class="mt mb0"><strong>Q${e.n}.</strong> ${esc(e.q)}</p>
+          <p class="mt mb0">${e.n != null ? `<strong>Q${e.n}.</strong> ` : ''}${esc(e.q)}</p>
           <p class="small mb0">Ta réponse : <strong>${esc(e.your || '(vide)')}</strong> · Bonne réponse : <strong style="color:var(--accent)">${esc(e.correct)}</strong></p>
           <p class="small muted">${esc(e.explain)}</p>
           <div class="row between"><span class="tiny muted">${esc(e.title || '')} · ${e.date}</span>
@@ -83,7 +83,7 @@ export function errors(view) {
         </div>`).join('') : `<div class="empty anim">${icon('check', 44)}<p>Rien à revoir. Continue comme ça.</p></div>`}`;
     $$('.seg button', view).forEach(b => b.addEventListener('click', () => paint(b.dataset.f)));
     $$('[data-rev]', view).forEach(b => b.addEventListener('click', () => {
-      update(s => { const e = s.errors.find(x => x.id === b.dataset.rev); if (e) e.reviewed = true; if (!s.errors.some(x => !x.reviewed)) { /* all clear */ } });
+      update(s => { const e = s.errors.find(x => x.id === b.dataset.rev); if (e) { e.reviewed = true; e.reviewedOn = today(); } if (!s.errors.some(x => !x.reviewed)) { /* all clear */ } });
       const card = b.closest('.card');
       if (window.gsap) window.gsap.to(card, { autoAlpha: 0, x: 40, height: 0, padding: 0, margin: 0, duration: 0.35, ease: 'power2.in', onComplete: () => paint(filter) });
       else paint(filter);

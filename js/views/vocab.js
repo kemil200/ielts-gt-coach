@@ -12,10 +12,11 @@ export async function pronBlock(el, word) {
   el.innerHTML = `<span class="muted tiny">Prononciation…</span>`;
   const d = await dict.lookup(word);
   const row = (flag, accent, ipas) => `<button type="button" class="pron-btn" data-accent="${accent}" aria-label="Écouter en accent ${flag}">${icon('volume', 16)}<strong>${flag}</strong><span>${ipas.length ? esc(ipas.join('  ·  ')) : '—'}</span></button>`;
+  const yg = `<div class="tiny mt"><a href="https://youglish.com/pronounce/${encodeURIComponent(word)}/english/uk" target="_blank" rel="noopener">${icon('play', 12)} YouGlish UK</a> · <a href="https://youglish.com/pronounce/${encodeURIComponent(word)}/english/us" target="_blank" rel="noopener">YouGlish US</a> <span class="muted">(vraies vidéos)</span></div>`;
   if (!d) {
-    el.innerHTML = `${row('UK', 'en-GB', [])}${row('US', 'en-US', [])}<div class="tiny muted">IPA indisponible (hors ligne ou expression composée).</div>`;
+    el.innerHTML = `${row('UK', 'en-GB', [])}${row('US', 'en-US', [])}<div class="tiny muted">IPA indisponible (hors ligne ou expression composée).</div>${yg}`;
   } else {
-    el.innerHTML = `${row('UK', 'en-GB', d.uk)}${row('US', 'en-US', d.us)}<div class="tiny muted"><a href="${esc(d.url)}" target="_blank" rel="noopener">Wiktionary</a> via FreeDictionaryAPI.com</div>`;
+    el.innerHTML = `${row('UK', 'en-GB', d.uk)}${row('US', 'en-US', d.us)}<div class="tiny muted"><a href="${esc(d.url)}" target="_blank" rel="noopener">Wiktionary</a> via FreeDictionaryAPI.com</div>${yg}`;
   }
   $$('.pron-btn', el).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); tts.speak(word, b.dataset.accent, 0.85); }));
 }

@@ -3,7 +3,7 @@ const cache = {};
 const load = name => (cache[name] ||= import(`./data/${name}.js`).then(m => m.default).catch(err => {
   delete cache[name];
   console.error(`content ${name} failed`, err);
-  return name === 'writing' || name === 'speaking' ? {} : [];
+  return name === 'writing' || name === 'speaking' || name === 'repair' ? {} : [];
 }));
 
 export const lessons = () => load('lessons');
@@ -13,3 +13,5 @@ export const writing = () => load('writing');
 export const speaking = () => load('speaking');
 export const vocab = () => load('vocab');
 export const grammar = () => load('grammar');
+export const paraphrase = () => load('paraphrase');
+export const repair = () => load('repair');

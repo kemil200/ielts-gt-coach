@@ -1,13 +1,13 @@
 // Offline-first service worker. Bump VERSION when files change.
-const VERSION = 'ieltsgt-v6';
+const VERSION = 'ieltsgt-v7';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/ui.js', './js/store.js', './js/scoring.js', './js/srs.js', './js/tts.js', './js/data.js', './js/dict.js', './js/asr.js', './js/cloud.js', './js/config.js', './js/piper.js', './js/pwa.js', './js/piper-worker.js', './js/views/voices.js',
   './js/vendor/gsap.min.js',
   './js/views/home.js', './js/views/learn.js', './js/views/practice.js', './js/views/test.js', './js/views/writing.js',
-  './js/views/speaking.js', './js/views/vocab.js', './js/views/grammar.js', './js/views/progress.js',
+  './js/views/speaking.js', './js/views/vocab.js', './js/views/grammar.js', './js/views/progress.js', './js/views/drills.js', './js/views/resources.js', './js/views/plan.js', './js/langtool.js',
   './js/data/lessons.js', './js/data/reading.js', './js/data/listening.js', './js/data/writing.js',
-  './js/data/speaking.js', './js/data/vocab.js', './js/data/grammar.js',
+  './js/data/speaking.js', './js/data/vocab.js', './js/data/grammar.js', './js/data/paraphrase.js', './js/data/repair.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'
 ];
 

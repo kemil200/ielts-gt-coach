@@ -2,6 +2,40 @@ import { icon, esc, MODULES, toast, timer, fmtTime, wordCount, setTitle, $$, pop
 import { get, update, uid, today, logMinutes, markPlan } from '../store.js';
 import { criteriaBand } from '../scoring.js';
 import * as data from '../data.js';
+import * as langtool from '../langtool.js';
+
+// LanguageTool results: error-free sentence ratio, counts by criterion, each issue in context.
+function renderLangTool(out, { matches, sentences, clean }, text, task, promptId) {
+  const pct = sentences ? Math.round((clean / sentences) * 100) : 0;
+  const verdict = pct >= 80 ? 'Niveau band 8 sur ce point : la grande majorité de tes phrases est sans erreur.'
+    : pct >= 60 ? 'Niveau band 7 : beaucoup de phrases sans erreur. Vise 80 % pour le band 8.'
+    : 'En dessous du band 7 : relis chaque phrase en cherchant les erreurs listées ci-dessous.';
+  const byCrit = matches.reduce((a, m) => ((a[m.crit] = (a[m.crit] || 0) + 1), a), {});
+  const ctx = m => {
+    const a = Math.max(0, m.offset - 45), b = Math.min(text.length, m.offset + m.length + 45);
+    return `${a > 0 ? '…' : ''}${esc(text.slice(a, m.offset))}<mark class="lt-bad">${esc(m.bad) || '␣'}</mark>${esc(text.slice(m.offset + m.length, b))}${b < text.length ? '…' : ''}`;
+  };
+  out.innerHTML = `
+    <div class="grid4"><div class="kpi"><strong>${pct} %</strong><span>phrases sans erreur</span></div><div class="kpi"><strong>${matches.length}</strong><span>points relevés</span></div><div class="kpi"><strong>${byCrit.GRA || 0}</strong><span>grammaire (GRA)</span></div><div class="kpi"><strong>${byCrit.LR || 0}</strong><span>vocabulaire, orthographe (LR)</span></div></div>
+    <p class="small mt">${clean}/${sentences} phrases sans erreur. ${verdict}</p>
+    ${matches.length ? `<div class="lt-list">${matches.map((m, i) => `<div class="lt-item" data-i="${i}">
+        <div class="row between wrap" style="gap:6px"><span class="chip">${esc(m.label)} · ${m.crit}</span>${m.replacements.length ? `<span class="small">→ ${m.replacements.map(r => `<strong>${esc(r) || '(supprimer)'}</strong>`).join(' / ')}</span>` : ''}</div>
+        <p class="small mt mb0 lt-ctx">${ctx(m)}</p>
+        <p class="tiny muted mt mb0">${esc(m.message)}</p>
+      </div>`).join('')}</div>
+      <button class="btn ghost block mt" id="lt-log">${icon('flag', 18)} Ajouter ces erreurs au carnet d'erreurs</button>
+      <p class="tiny muted mt mb0">LanguageTool peut se tromper (noms propres, tournures rares) et ne voit pas tout : il ne remplace pas la relecture ni la note par critère.</p>`
+    : '<p class="small mb0">Aucune erreur détectée. Vérifie quand même la variété de tes structures et la précision de ton vocabulaire.</p>'}`;
+  const log = out.querySelector('#lt-log');
+  if (log) log.onclick = () => {
+    update(s => matches.forEach(m => s.errors.push({
+      id: uid(), kind: 'writing', itemId: promptId, n: null, title: `Writing ${task === 'task1' ? 'Task 1' : 'Task 2'} · ${m.label}`,
+      q: text.slice(Math.max(0, m.offset - 60), m.offset + m.length + 60).trim(), your: m.bad, correct: m.replacements[0] || '',
+      explain: m.message, date: today(), unsure: false, reviewed: false
+    })));
+    log.disabled = true; log.textContent = 'Ajouté au carnet d\'erreurs'; toast(`${matches.length} erreur${matches.length > 1 ? 's' : ''} ajoutée${matches.length > 1 ? 's' : ''}`, 'ok');
+  };
+}
 
 const TYPE_FR = { formal: 'Formelle', 'semi-formal': 'Semi-formelle', informal: 'Informelle', opinion: 'Opinion', discussion: 'Discussion', 'problem-solution': 'Problème / solution', advantages: 'Avantages / inconvénients', 'two-part': 'Question double' };
 
@@ -148,6 +182,11 @@ export async function run(view, task, id) {
       <section class="card"><h2>Vérifications automatiques</h2>
         <ul class="keypoints">${checks.map(([ok, label, tip]) => `<li><span style="color:${ok ? 'var(--accent)' : 'var(--danger)'}">${icon(ok ? 'check' : 'x', 20)}</span><span><strong>${esc(label)}</strong>${!ok && tip ? `<br><span class="muted small">${esc(tip)}</span>` : ''}</span></li>`).join('')}</ul>
       </section>
+      <section class="card"><h2>Grammaire et orthographe</h2>
+        <p class="muted small">Vérification par <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a> (open source). Ta copie est envoyée à son serveur public au moment où tu cliques, pas avant.</p>
+        <button class="btn ghost block" id="lt">${icon('spark', 18)} Vérifier ma copie</button>
+        <div id="lt-out" class="mt" hidden></div>
+      </section>
       <section class="card"><h2>Compare avec un modèle band 8-9</h2><div class="model">${item.model || ''}</div>
         ${item.keyPhrases?.length ? `<h3 class="mt">Expressions à réutiliser</h3><div class="row wrap" style="gap:6px">${item.keyPhrases.map(p => `<span class="chip pri">${esc(p)}</span>`).join('')}</div>` : ''}
         ${item.notes ? `<div class="callout info mt">${icon('spark')}<div>${esc(item.notes)}</div></div>` : ''}
@@ -169,6 +208,12 @@ export async function run(view, task, id) {
         self[k] = +b.dataset.b; c.querySelector('[data-desc]').textContent = d[b.dataset.b];
         const band = criteriaBand(self); const el = rv.querySelector('#wb'); el.textContent = Object.keys(self).length === 4 ? band : '…'; if (Object.keys(self).length === 4) pop(el);
       }));
+    });
+    rv.querySelector('#lt').addEventListener('click', async e => {
+      const btn = e.currentTarget; const out = rv.querySelector('#lt-out');
+      btn.disabled = true; btn.textContent = 'Vérification…';
+      try { renderLangTool(out, await langtool.check(text), text, task, id); out.hidden = false; btn.remove(); }
+      catch (err) { toast(err.message, 'bad'); btn.disabled = false; btn.innerHTML = `${icon('spark', 18)} Réessayer`; }
     });
     rv.querySelector('#copy').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(aiPrompt(task, item, text, words)); toast('Copié. Colle-le dans Claude.', 'ok'); }

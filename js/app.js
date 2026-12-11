@@ -14,6 +14,9 @@ import * as vocab from './views/vocab.js';
 import * as grammar from './views/grammar.js';
 import * as progress from './views/progress.js';
 import * as voices from './views/voices.js';
+import * as drills from './views/drills.js';
+import * as resources from './views/resources.js';
+import * as plan from './views/plan.js';
 
 // route pattern -> [render(view, params) => cleanup?, tab, title, back]
 const routes = [
@@ -36,6 +39,11 @@ const routes = [
   [/^\/vocab\/study$/, vocab.study, 'vocab', 'Révision', '#/vocab'],
   [/^\/vocab\/list$/, vocab.list, 'vocab', 'Tous les mots', '#/vocab'],
   [/^\/vocab\/audio$/, vocab.audio, 'vocab', 'Mode audio', '#/vocab'],
+  [/^\/paraphrase$/, drills.paraphrase, 'practice', 'Paraphrases', '#/practice'],
+  [/^\/repair$/, drills.repair, 'practice', 'Phrases à réparer', '#/practice'],
+  [/^\/upgrade$/, drills.upgrade, 'practice', 'Band 6 → 8', '#/practice'],
+  [/^\/resources$/, resources.render, 'practice', 'Ressources', '#/practice'],
+  [/^\/plan$/, plan.render, 'home', "Plan d'examen", '#/'],
   [/^\/grammar$/, grammar.list, 'practice', 'Grammaire', '#/practice'],
   [/^\/grammar\/([\w-]+)$/, grammar.point, 'practice', 'Grammaire', '#/grammar'],
   [/^\/progress$/, progress.render, 'progress', 'Progrès'],
